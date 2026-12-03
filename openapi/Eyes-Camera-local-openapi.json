@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "1.0.0",
+    "version": "1.1.1",
     "title": "Bosch Smart Home 2nd gen Camera API",
     "description": "This description focuses on the JSON-based, REST-like API for the Eyes Cameras.\n                \nBy using this documentation, the developer accepts and agrees to be bound by our [Terms and Conditions](https://github.com/BoschSmartHome/bosch-camera-api-docs#terms-and-conditions).\n    \nThis documentation is subject to the [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International Public License](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode).\n    \nPlease report any issues you encounter with this documentation in our [GitHub tracker](https://github.com/BoschSmartHome/bosch-camera-api-docs/issues).\n  "
   },
@@ -58,6 +58,10 @@
     {
       "name": "Video",
       "description": "Camera video features"
+    },
+    {
+      "name": "LongPolling",
+      "description": "Long polling camera events"
     }
   ],
   "paths": {
@@ -1025,6 +1029,125 @@
           }
         }
       }
+    },
+    "/data/events/subscribe": {
+      "get": {
+        "summary": "Subscribe to events",
+        "description": "Subscribes to camera events.",
+        "operationId": "subscribeToEvents",
+        "tags": [
+          "LongPolling"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully subscribed to events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionID"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Maximum number of subscribers reached."
+          },
+          "default": {
+            "description": "unexpected error"
+          }
+        }
+      }
+    },
+    "/data/events/unsubscribe": {
+      "post": {
+        "summary": "Unsubscribe from events",
+        "description": "Unsubscribes from camera events. Requires the subscription ID obtained from the subscribe endpoint.",
+        "operationId": "unsubscribeFromEvents",
+        "tags": [
+          "LongPolling"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Subscription ID to unsubscribe."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully unsubscribed from events."
+          },
+          "400": {
+            "description": "Invalid or missing JSON request body / Missing subscribeId parameter."
+          },
+          "404": {
+            "description": "Subscription ID not found."
+          },
+          "default": {
+            "description": "unexpected error"
+          }
+        }
+      }
+    },
+    "/data/events": {
+      "post": {
+        "summary": "Long polling for camera events",
+        "description": "Waits up to `timeout` seconds for events of the given subscription. Returns an array of events as soon as one matching event occurs, or an empty array on idle timeout. Requires a subscription ID from the subscribe endpoint.",
+        "operationId": "postDataEvents",
+        "tags": [
+          "LongPolling"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LongPollingEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "List of events (empty array on timeout).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LongPollingEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or missing JSON body, invalid subscribeId, invalid timeout (must be 0-60), or invalid types."
+          },
+          "429": {
+            "description": "Maximum concurrent polling connections reached. Retry after 1 second."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "default": {
+            "description": "unexpected error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1875,6 +1998,156 @@
             "type": "string",
             "description": "String formatted time to trigger ambient light OFF",
             "example": "2021-03-20T14:54:15Z"
+          }
+        }
+      },
+      "SubscriptionID": {
+        "type": "object",
+        "description": "Subscription id to camera events.",
+        "required": [
+          "subscriptionId"
+        ],
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "description": "The subscription id for the event subscription.",
+            "pattern": "^[0-9a-zA-Z]{10}$",
+            "example": "lcAs5BptGI"
+          }
+        }
+      },
+      "LongPollingEventRequest": {
+        "type": "object",
+        "description": "Request body for long polling events.",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Subscription ID returned by the subscribe endpoint.",
+            "pattern": "^[0-9a-zA-Z]{10}$",
+            "example": "lcAs5BptGI"
+          },
+          "types": {
+            "type": "array",
+            "description": "Optional filter. Omit or leave empty for all event types.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "movement",
+                "privacy_mode",
+                "day_night_mode",
+                "manual_light"
+              ]
+            }
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "Maximum wait time in seconds.",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 30
+          }
+        }
+      },
+      "EventData": {
+        "description": "A camera event delivered by long polling. The data object depends on the event type.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MovementEvent"
+          },
+          {
+            "$ref": "#/components/schemas/PrivacyModeChangedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/DayNightSwitchedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ManualLightChangedEvent"
+          }
+        ]
+      },
+      "LongPollingEvent": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "type",
+          "data"
+        ],
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "description": "UTC timestamp of the event, format yyyy-MM-ddTHH:mm:ss.SSSZ.",
+            "example": "2026-11-03T10:15:30.123Z"
+          },
+          "type": {
+            "type": "string",
+            "description": "Type of the event.",
+            "enum": [
+              "movement",
+              "privacy_mode_changed",
+              "day_night_switched",
+              "manual_light_changed"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/EventData"
+          }
+        }
+      },
+      "MovementEvent": {
+        "type": "object",
+        "required": [
+          "detection"
+        ],
+        "properties": {
+          "detection": {
+            "type": "string",
+            "description": "Description of the movement detection source.",
+            "enum": [
+              "pir",
+              "radar"
+            ]
+          }
+        }
+      },
+      "PrivacyModeChangedEvent": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "True if privacy mode is now active."
+          }
+        }
+      },
+      "DayNightSwitchedEvent": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "NIGHT"
+            ]
+          }
+        }
+      },
+      "ManualLightChangedEvent": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "True if manual light is now enabled."
           }
         }
       }

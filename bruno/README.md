@@ -28,7 +28,8 @@ The collection uses variables for the camera connection and authentication.
 4. Set `password` to your local API password.
 5. Save the changes.
 
-The collection is already configured to use **HTTP Basic Auth** with these variables, so you only need to provide the correct values.
+The collection is already configured to use **HTTP Basic Auth** with these variables, so you only need to provide the
+correct values.
 
 ## Send A Request
 
@@ -36,7 +37,20 @@ The collection is already configured to use **HTTP Basic Auth** with these varia
 2. Click **Send**.
 3. Review the response in Bruno.
 
-If the request succeeds, Bruno will show the response returned by the camera. This lets you verify that the connection, authentication, and selected endpoint are working correctly.
+If the request succeeds, Bruno will show the response returned by the camera. This lets you verify that the connection,
+authentication, and selected endpoint are working correctly.
+
+## Long Polling Requests (Firmware 9.40.204 or later)
+
+The camera supports long polling requests for status updates. The collection contains three endpoints for long polling:
+`/data/events/subscribe`, `/data/events`, `/data/events/unsubscribe`. (See
+the [Bosch Eyes Camera API documentation](https://camera.local.apidocs.bosch-smarthome.com/) for details.)
+
+1. Long Polling Subscribe returns a polling id. This id is needed to Poll and to Unsubscribe.
+2. Long Polling Poll opens a connection and waits for a period of time to receive status updates from the cameras. The
+   connection will be closed if a camera sends a status update, or if no status updates are received during a period of
+   time. To keep polling, you need to reopen the connection with the same polling id (subscription ID) again.
+3. Long Polling Unsubscribe removes the subscription with the subscription ID.
 
 ## Troubleshooting
 

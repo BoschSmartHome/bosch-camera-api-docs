@@ -1,0 +1,22 @@
+info:
+  name: POST /data/events/unsubscribe
+  type: http
+  seq: 33
+
+http:
+  method: POST
+  url: https://{{camera_host}}/data/events/unsubscribe
+  body:
+    type: json
+    data: |-
+      {
+        "id": "lcAs5BptGI"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
