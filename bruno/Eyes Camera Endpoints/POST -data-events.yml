@@ -1,0 +1,26 @@
+info:
+  name: POST /data/events
+  type: http
+  seq: 34
+
+http:
+  method: POST
+  url: https://{{camera_host}}/data/events
+  body:
+    type: json
+    data: |-
+      {
+        "id": "lcAs5BptGI",
+        "types": [
+          "movement"
+        ],
+        "timeout": 30
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
